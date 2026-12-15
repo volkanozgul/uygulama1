@@ -6,7 +6,6 @@ import androidx.car.app.CarContext
 import androidx.car.app.Screen
 import androidx.car.app.Session
 import androidx.car.app.model.Action
-import androidx.car.app.model.Header
 import androidx.car.app.model.Pane
 import androidx.car.app.model.PaneTemplate
 import androidx.car.app.model.Row
@@ -81,12 +80,8 @@ private class SummaryScreen(carContext: CarContext) : Screen(carContext) {
             )
         }
         return PaneTemplate.Builder(pane.build())
-            .setHeader(
-                Header.Builder()
-                    .setTitle(carContext.getString(R.string.auto_title))
-                    .setStartHeaderAction(Action.APP_ICON)
-                    .build(),
-            )
+            .setTitle(carContext.getString(R.string.auto_title))
+            .setHeaderAction(Action.APP_ICON)
             .build()
     }
 

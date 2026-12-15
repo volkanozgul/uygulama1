@@ -81,6 +81,7 @@ fun OsmMap(route: Route, me: LatLon?, modifier: Modifier = Modifier) {
         modifier = modifier,
         factory = { mapView as View },
         update = { mv ->
+            val mv = mv as MapView
             val memo = mv.tag as MapMemo
             mv.overlayManager.tilesOverlay.setColorFilter(if (c.isLight) null else TilesOverlay.INVERT_COLORS)
 
