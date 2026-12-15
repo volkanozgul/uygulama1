@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!--
+      AŞAMA 3: hız göstergesi yalnızca uygulama AÇIKKEN konum okur (ön plan). Arka plan konumu YOKTUR.
+      GPS hız için hassas konum (FINE) gerekir; yaklaşık (COARSE) tek başına yetmez ama Android 12+ iznin
+      birlikte istenmesini şart koşar.
+
+      AŞAMA 4: yolculuk kaydı, kullanıcı "Başlat" dokununca açılan konum ön plan servisidir (bildirimle görünür,
+      "Durdur" ile biter). ACCESS_BACKGROUND_LOCATION gerekmez: servis uygulama görünürken kullanıcı eylemiyle başlar.
+      POST_NOTIFICATIONS yalnızca bildirimin görünmesi içindir; reddedilirse kayıt yine çalışır.
+
+      Sonraki aşamalarda açılacak izinler (ilgili özellikle ve açık rıza ekranıyla birlikte):
+        Aşama 6 (sesli komut, yalnızca mikrofon düğmesine dokununca): RECORD_AUDIO
+        Aşama 9 (OBD2): BLUETOOTH_CONNECT, BLUETOOTH_SCAN (neverForLocation)
+      ACCESS_BACKGROUND_LOCATION v1'de YOKTUR (Play'in ek onayı gerekir; rapor 7. bölüm).
+    -->
+    <!--
+      AŞAMA 13: uygulama içi harita/rota. İnternet YALNIZCA kullanıcı bir adres arayıp rota istediğinde ve harita karoları
+      yüklenirken kullanılır (OSRM/Nominatim/OpenStreetMap veya seçilirse Google). Arka planda sessiz bağlantı yoktur.
+    -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- AŞAMA 6: yalnızca "Dinle" düğmesine dokunulduğu anda mikrofon kullanılır; arka planda dinleme yoktur. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
+    <!--
+      AŞAMA 9 (OBD2): yalnızca ZATEN EŞLEŞTİRİLMİŞ ELM327 adaptörüne bağlanır; tarama (BLUETOOTH_SCAN) yoktur.
+      Android 12+ için BLUETOOTH_CONNECT çalışma zamanında istenir; eski sürümlerde normal izinler yeterlidir.
+    -->
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
+
+    <!-- Android 11+ paket görünürlüğü: yalnızca aşağıdaki uygulama/servislerle konuşabiliriz. -->
+    <queries>
+        <package android:name="com.spotify.music" />
+        <package android:name="com.google.android.apps.youtube.music" />
+        <package android:name="com.google.android.apps.maps" />
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="geo" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="google.navigation" />
+        </intent>
+    </queries>
+
+    <!-- GPS donanımı olmayan cihazlar da kurabilsin; uygulama bunu ekranda söyler. -->
+    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+
+    <application
+        android:name=".VolkanApplication"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:label="@string/app_name"
+        android:theme="@style/Theme.VolkanDrive">
+
+        <!-- Google Haritalar anahtarı (boş olabilir; o zaman Google seçeneği uygulamada pasiftir). -->
+        <meta-data
+            android:name="com.google.android.geo.API_KEY"
+            android:value="${MAPS_API_KEY}" />
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:theme="@style/Theme.VolkanDrive">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <service
+            android:name=".trip.TripRecordingService"
+            android:exported="false"
+            android:foregroundServiceType="location" />
+
+        <!--
+          AŞAMA 7 (isteğe bağlı): çalan parçanın adını gösterebilmek için bildirim erişimi.
+          Servis bildirimleri OKUMAZ; yalnızca Android'in medya oturumlarına erişim izni için gerekli bir kapıdır.
+        -->
+        <service
+            android:name=".media.MediaListenerService"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+        <!--
+          AŞAMA 11: Android Auto özet ekranı (Car App Library). Kategori POI'dir; "gösterge paneli" için resmi bir kategori YOKTUR.
+          Bu yüzden yalnızca geliştirici modu / Desktop Head Unit ile denenebilir; Play Store'a bu haliyle araç uygulaması olarak yüklenemez.
+        -->
+        <service
+            android:name=".auto.VolkanCarAppService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="androidx.car.app.CarAppService" />
+                <category android:name="androidx.car.app.category.POI" />
+            </intent-filter>
+        </service>
+        <meta-data
+            android:name="com.google.android.gms.car.application"
+            android:resource="@xml/automotive_app_desc" />
+        <meta-data
+            android:name="androidx.car.app.minCarApiLevel"
+            android:value="1" />
+    </application>
+</manifest>

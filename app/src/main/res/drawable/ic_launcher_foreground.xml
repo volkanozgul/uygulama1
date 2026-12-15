@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Kadran yayı -->
+    <path
+        android:pathData="M37,71 A24,24 0 1 1 71,71"
+        android:strokeColor="#FF3D7BFF"
+        android:strokeLineCap="round"
+        android:strokeWidth="5" />
+    <!-- İbre -->
+    <path
+        android:pathData="M54,54 L66,42"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeWidth="4" />
+    <!-- Merkez -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M50,54 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0" />
+</vector>
